@@ -397,6 +397,15 @@ def _default_settings():
         # decoy, wrong checksum so the server never does.
         "decoy_mode": "badsum",
         "split_mode": "record",
+        # Never-touch lists, honoured in EVERY mode (ALL included). ALL mode
+        # fragments every HTTPS handshake, and a few servers (measured: some
+        # Cloudflare edge IPs) fail to open once that is applied. Put the host
+        # here and it is passed through untouched. "exclude_domains" takes
+        # hostnames (a parent covers its subdomains, e.g. "example.com");
+        # "exclude_ips" takes addresses or CIDR ranges ("188.114.96.0/22").
+        # Edit settings.json and restart the app; empty by default.
+        "exclude_domains": [],
+        "exclude_ips": [],
         # Turn on Windows' built-in DNS-over-HTTPS client for the resolver this
         # app pins. Required on ISPs that intercept port 53 for every resolver,
         # where changing the DNS server address alone does nothing. Set False to

@@ -12,7 +12,8 @@ from pydivert.consts import Direction
 # ClientHello parsing and the bypass-scope decision are platform-neutral and
 # live in sni.py so the macOS engine can share them. Re-exported here because
 # main.py and autotune.py have always imported them from this module.
-from sni import (extract_sni, domain_matches, should_bypass_fast,  # noqa: F401
+from sni import (extract_sni, domain_matches, should_bypass_fast,
+                 parse_excludes, is_excluded,  # noqa: F401
                  _is_local_sni, _SKIP_PREFIXES, _SKIP_SNIS)
 
 FAKE_TTL = 6  # Exact V1 value — proven to work

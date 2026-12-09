@@ -12,6 +12,7 @@ import ctypes
 import pydivert
 from pydivert.consts import Flag, Param
 from strategies import (extract_sni, should_bypass_fast, tcp_fragment_and_send,
+                        parse_excludes, is_excluded,
                         is_partial_hello, fragment_partial_hello,
                         build_icmp_port_unreachable,
                         build_icmpv6_port_unreachable,
@@ -115,6 +116,7 @@ class BypassEngine:
         rebuilding the list and re-reading custom_domains.json per packet.
         """
         self._mode = self._settings.get("mode", MODE_ALL)
+        self._ex_domains, self._ex_nets = parse_excludes(self._settings)
         if self._mode == MODE_ALL:
             self._domain_set = set()
         else:
@@ -678,7 +680,9 @@ class BypassEngine:
                     # and the server reassembles correctly.
                     if len(payload) > 5 and payload[0] == 0x16:
                         sni = extract_sni(payload)
-                        if sni and should_bypass_fast(sni, self._mode, self._domain_set):
+                        if (sni and not is_excluded(sni, packet.dst_addr,
+                                                    self._ex_domains, self._ex_nets)
+                                and should_bypass_fast(sni, self._mode, self._domain_set)):
                             # IPv6 uses a decoy-FREE record split, never the
                             # IPv4-measured decoy. A decoy is only needed to
                             # poison a DPI that reassembles; on IPv6 the record
@@ -705,7 +709,9 @@ class BypassEngine:
                                 continue
                         elif sni:
                             self.events.append((time.time(), sni, "pass"))
-                        elif sni is None and is_partial_hello(payload):
+                        elif (sni is None and is_partial_hello(payload) and
+                              not is_excluded(None, packet.dst_addr,
+                                              self._ex_domains, self._ex_nets)):
                             # A ClientHello whose SNI fell into a LATER TCP
                             # segment (Chromium's ~1.8 KB post-quantum hello on a
                             # ~1400-byte MSS path lands the hostname in segment 2

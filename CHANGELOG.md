@@ -10,6 +10,11 @@ each one publishes the SHA-256 of its assets.
 ## Unreleased
 
 ### Added
+- **Never-touch lists.** `exclude_domains` and `exclude_ips` in `settings.json`
+  keep chosen hosts or CIDR ranges out of the bypass in every mode, All included.
+  Fixes sites that fail to open only while All mode is on (seen on some
+  Cloudflare edge IPs). See the README section on sites that open without
+  HenkerDPI but not with it.
 - **A sixth theme, Lite.** The plainest window: one power button, one status
   line (uptime and bypassed connections) and the current mode and DNS. Every
   setting stays behind the gear, in the shared settings panel. It loads no

@@ -73,6 +73,20 @@ The bypass configures itself, so the first thing to try is forcing a fresh measu
 
 The measurement is cached per network, and it re-runs by itself when you connect to a different one. If you want to pin a strategy by hand (support and debugging only), set `"strategy_mode": "manual"` in `%LOCALAPPDATA%\HenkerDPI\settings.json` and the `decoy_mode` / `split_mode` values there are used instead.
 
+## A site opens without HenkerDPI but not with it
+
+In **All** mode every HTTPS handshake is fragmented, and a few servers do not accept that (measured: some Cloudflare edge IPs, where the browser then shows `ERR_QUIC_PROTOCOL_ERROR` or a connection error). Two ways out:
+
+- Switch to **Selected** mode, so only the blocked-site categories and your custom domains are touched.
+- Or keep **All** and list the site in `%LOCALAPPDATA%\HenkerDPI\settings.json`, then restart the app. Excluded hosts are always passed through untouched, in every mode:
+
+```json
+"exclude_domains": ["example.com"],
+"exclude_ips": ["188.114.96.0/22"]
+```
+
+`exclude_domains` matches the host and its subdomains. `exclude_ips` takes single addresses or CIDR ranges (IPv4 or IPv6). Both lists are empty by default.
+
 ## IPv6 Bypass (experimental, opt-in)
 
 By default HenkerDPI bypasses **IPv4 traffic only** — the proven, drop-free path. On a dual-stack network a site reachable over IPv6 may otherwise connect without the bypass applied, so if a blocked site opens inconsistently you have two options:

@@ -8,6 +8,7 @@ without pydivert, so the first macOS port copied all of it — and the copy went
 lets the macOS engine reuse this logic instead of forking it again.
 """
 
+import ipaddress
 import struct
 
 from config import MODE_ALL
@@ -93,6 +94,42 @@ def domain_matches(sni: str, domain_set: set) -> bool:
         if sni[idx + 1:] in domain_set:
             return True
         idx = sni.find(".", idx + 1)
+    return False
+
+
+def parse_excludes(settings: dict) -> tuple:
+    """Build the never-touch lists from settings: (domain_set, networks).
+
+    "exclude_domains" holds hostnames (a parent domain covers its subdomains) and
+    "exclude_ips" holds IPv4/IPv6 addresses or CIDR ranges. Both win over every
+    mode, ALL included: a site the user lists here is always passed through
+    untouched. Bad entries are skipped, never fatal, so a typo in settings.json
+    cannot stop the engine from starting.
+    """
+    domains = set()
+    for d in settings.get("exclude_domains") or []:
+        d = str(d).strip().lower().lstrip(".")
+        if d:
+            domains.add(d)
+    nets = []
+    for ip in settings.get("exclude_ips") or []:
+        try:
+            nets.append(ipaddress.ip_network(str(ip).strip(), strict=False))
+        except ValueError:
+            continue
+    return domains, tuple(nets)
+
+
+def is_excluded(sni: str | None, dst: str | None, domains: set, nets: tuple) -> bool:
+    """True when this connection is on the user's never-touch lists."""
+    if sni and domains and domain_matches(sni.lower(), domains):
+        return True
+    if dst and nets:
+        try:
+            addr = ipaddress.ip_address(dst)
+        except ValueError:
+            return False
+        return any(addr in n for n in nets if n.version == addr.version)
     return False
 
 
