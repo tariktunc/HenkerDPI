@@ -11,11 +11,11 @@
 [![Python](https://img.shields.io/badge/python-3.10%2B-yellow?logo=python)](https://python.org)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-### [⬇ Download HenkerDPI](https://github.com/Henkerr/HenkerDPI/releases/latest)
+### [⬇ Download HenkerDPI](https://github.com/tariktunc/HenkerDPI/releases/latest)
 
 <sub>One release carries both platforms — pick your file from its assets.</sub>
 
-**Direct download (Windows, starts immediately):** [HenkerDPI.exe](https://github.com/Henkerr/HenkerDPI/releases/latest/download/HenkerDPI.exe) — full edition &nbsp;|&nbsp; [HenkerDPI-Lite.exe](https://github.com/Henkerr/HenkerDPI/releases/latest/download/HenkerDPI-Lite.exe) — Lite, DPI-only
+**Direct download (Windows, starts immediately):** [HenkerDPI.exe](https://github.com/tariktunc/HenkerDPI/releases/latest/download/HenkerDPI.exe) — full edition &nbsp;|&nbsp; [HenkerDPI-Lite.exe](https://github.com/tariktunc/HenkerDPI/releases/latest/download/HenkerDPI-Lite.exe) — Lite, DPI-only
 
 <sub>Or use the [download page](https://henkerr.github.io/HenkerDPI/), which leads with your own.</sub>
 
@@ -86,7 +86,7 @@ By default HenkerDPI bypasses **IPv4 traffic only** — the proven, drop-free pa
 
 Download **`HenkerDPI.exe`** from [Releases](../../releases) and run it **as Administrator** (right-click → *Run as administrator*). A single file, no installation; the WinDivert driver is bundled inside.
 
-**Lite edition:** [`HenkerDPI-Lite.exe`](https://github.com/Henkerr/HenkerDPI/releases/latest/download/HenkerDPI-Lite.exe) is the same engine with only the DPI bypass: one fixed look, no theme picker and no self-updater. It is also a single portable file; run it as Administrator. Each release publishes its SHA-256 as `HenkerDPI-Lite.exe.sha256`.
+**Lite edition:** [`HenkerDPI-Lite.exe`](https://github.com/tariktunc/HenkerDPI/releases/latest/download/HenkerDPI-Lite.exe) is the same engine with only the DPI bypass: one fixed look, no theme picker and no self-updater. It is also a single portable file; run it as Administrator. Each release publishes its SHA-256 as `HenkerDPI-Lite.exe.sha256`.
 
 ### macOS
 
