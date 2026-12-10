@@ -254,6 +254,7 @@
   // window, independent of the unreliable Win10/11 toast-click. ----
   const getUpdate = () => Promise.resolve(T().get_update ? T().get_update() : null);
   const applyUpdate = () => Promise.resolve(T().apply_update ? T().apply_update() : false);
+  const openUpdatePage = () => Promise.resolve(T().open_update_page ? T().open_update_page() : null);
   function injectUpdateBanner() {
     if (document.getElementById("hdpi-upd")) return;
     const css =
@@ -278,11 +279,21 @@
     const txt = el.querySelector(".txt"), go = el.querySelector(".go"), dis = el.querySelector(".dismiss");
     let dismissed = null, busy = false, curVer = null;
     dis.addEventListener("click", () => { el.classList.remove("show"); dismissed = curVer; });
-    go.addEventListener("click", async () => { if (busy) return; busy = true; go.disabled = true; go.textContent = "İndiriliyor…"; try { await applyUpdate(); } catch (e) {} });
+    let notifyOnly = false;
+    go.addEventListener("click", async () => {
+      if (notifyOnly) { try { await openUpdatePage(); } catch (e) {} return; }
+      if (busy) return; busy = true; go.disabled = true; go.textContent = "İndiriliyor…"; try { await applyUpdate(); } catch (e) {}
+    });
     async function check() {
       let u = null; try { u = await getUpdate(); } catch (e) { return; }
       if (!u || !u.version) { el.classList.remove("show"); return; }
       curVer = u.version;
+      notifyOnly = !!u.notify_only;
+      if (notifyOnly) {
+        if (dismissed === u.version) return;
+        txt.innerHTML = "<b>Yeni sürüm " + u.version + " çıktı</b><small>İndirme sayfasından yeni exe'yi indirip kurabilirsin</small>";
+        go.style.display = ""; dis.style.display = ""; go.textContent = "Sayfayı aç"; go.disabled = false; el.classList.add("show"); return;
+      }
       if (u.status === "downloading") { txt.innerHTML = "<b>Güncelleme indiriliyor…</b><small>Bittiğinde uygulama yeniden başlar</small>"; go.style.display = "none"; dis.style.display = "none"; el.classList.add("show"); return; }
       go.style.display = ""; dis.style.display = "";
       if (u.status === "failed") { txt.innerHTML = "<b>Güncelleme başarısız</b><small>Tekrar denemek için Yükle</small>"; go.textContent = "Tekrar"; go.disabled = false; busy = false; el.classList.add("show"); return; }

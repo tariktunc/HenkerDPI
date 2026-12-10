@@ -55,6 +55,7 @@ class Api:
     def set_theme(self, tk):      return _call("set_theme", tk)
     def get_log(self, n=20):      return _call("get_log", n)
     def get_update(self):         return _call("get_update")
+    def open_update_page(self):   return _call("open_update_page")
     def apply_update(self):       return _call("apply_update")
 
     def win_minimize(self):

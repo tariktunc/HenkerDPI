@@ -8,6 +8,7 @@ frees all of its memory. ui.py reaches the engine only through the IPC below.
 Open work: categories/domains methods, focusing an already-open ui.py window.
 """
 import sys, os, json, socket, threading, subprocess, time, ctypes
+import webbrowser
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -210,6 +211,7 @@ def _dispatch(core, msg):
     if m == "set_theme":        core.set_theme(*a); return None
     if m == "get_log":          return core.get_log(*a)
     if m == "get_update":       return _update_dict(core)
+    if m == "open_update_page": return _open_update_page(core)
     if m == "check_update":     return _check_update_now(core)
     if m == "apply_update":     return _start_apply(core)
     if m == "show_ui":          show_ui(); return None
@@ -379,8 +381,8 @@ def _wire_updates(core, icon, lang):
     packaged Windows exe; a source run or macOS bundle cannot swap itself.
     """
     core._icon = icon                     # so an IPC apply_update can stop the tray
-    if config.IS_LITE or not updater.can_self_update():
-        return
+    if not config.IS_LITE and not updater.can_self_update():
+        return                            # Lite only notifies, it never installs
 
     def check_loop():
         while True:
@@ -436,7 +438,8 @@ def _update_dict(core):
     if not info:
         return None
     return {"version": info.version, "tag": info.tag,
-            "notes_url": info.notes_url, "status": getattr(core, "_update_status", None)}
+            "notes_url": info.notes_url, "status": getattr(core, "_update_status", None),
+            "notify_only": config.IS_LITE}
 
 
 def _check_update_now(core):
@@ -451,8 +454,6 @@ def _check_update_now(core):
     check_for_update returns None for BOTH "up to date" and "error", so
     updater.last_check_failed() (set by its own mark_checked) tells them apart.
     """
-    if config.IS_LITE:
-        return {"status": "none", "version": config.APP_VERSION}
     try:
         info = updater.check_for_update(force=True)
     except Exception:
@@ -461,11 +462,18 @@ def _check_update_now(core):
         core._update_info = info
         core._update_status = None
         return {"status": "available", "version": info.version,
-                "can_apply": updater.can_self_update(),
+                "can_apply": updater.can_self_update() and not config.IS_LITE,
                 "notes_url": info.notes_url}
     if updater.last_check_failed():
         return {"status": "error"}
     return {"status": "none", "version": config.APP_VERSION}
+
+
+def _open_update_page(core):
+    """Lite cannot install an update, so open the release page instead."""
+    info = getattr(core, "_update_info", None)
+    webbrowser.open(info.notes_url if info else updater._RELEASES_PAGE)
+    return True
 
 
 def _start_apply(core):
