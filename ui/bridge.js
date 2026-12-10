@@ -64,6 +64,7 @@
     ["lite", "Lite", "#3ddc84"],
   ];
   const DNS = [["cloudflare", "Cloudflare"], ["google", "Google"], ["quad9", "Quad9"]];
+  const MODES = [["all", "Tümü"], ["selective", "Seçili"]];
 
   const getState = () => Promise.resolve(T().get_state());
   const nav = (theme) => Promise.resolve(T().set_theme(theme)).then(() => { location.href = theme + ".html"; });
@@ -98,6 +99,11 @@
     .hdpi-th b.on{border-color:#fff}
     .hdpi-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid #24262b}
     .hdpi-row .t{font-size:13px;font-weight:600}.hdpi-row small{display:block;font-size:11px;color:#6d7280;font-weight:400}
+    .hdpi-row.stk{flex-direction:column;align-items:stretch;gap:8px}
+    .hdpi-seg{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:4px;padding:3px;background:#0e1014;border:1px solid #24262b;border-radius:9px}
+    .hdpi-seg button{border:none;background:transparent;color:#9499a6;font:600 12.5px "Segoe UI",system-ui,sans-serif;padding:7px 4px;border-radius:7px;cursor:pointer;transition:background .12s,color .12s}
+    .hdpi-seg button:hover{color:#eceef2;background:#1c1f26}
+    .hdpi-seg button.on{background:#4d8bff;color:#fff}
     .hdpi-pick{background:#0e1014;border:1px solid #24262b;border-radius:8px;padding:8px 11px;cursor:pointer;font-size:13px}
     .hdpi-sw{width:40px;height:23px;border-radius:99px;background:#2c2f37;position:relative;cursor:pointer;flex:none;transition:.15s}
     .hdpi-sw.on{background:#4d8bff}.hdpi-sw::after{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#fff;transition:.15s}
@@ -112,8 +118,8 @@
     ov.innerHTML = '<div class="hdpi-sheet"><h3>Ayarlar <span class="x">✕</span></h3>'
       + '<div class="hdpi-grp" id="hdpiThGrp">Tema</div><div class="hdpi-th" id="hdpiTh"></div>'
       + '<div class="hdpi-grp">Ağ</div>'
-      + '<div class="hdpi-row"><div class="t">Bypass Modu<small id="hdpiModeSub"></small></div><div class="hdpi-pick" id="hdpiMode"></div></div>'
-      + '<div class="hdpi-row"><div class="t">DNS<small>Güvenli çözümleyici</small></div><div class="hdpi-pick" id="hdpiDns"></div></div>'
+      + '<div class="hdpi-row stk"><div class="t">Bypass Modu<small id="hdpiModeSub"></small></div><div class="hdpi-seg" id="hdpiMode"></div></div>'
+      + '<div class="hdpi-row stk"><div class="t">DNS<small>Güvenli çözümleyici</small></div><div class="hdpi-seg" id="hdpiDns"></div></div>'
       + '<div class="hdpi-row"><div class="t">Güvenli DNS<small>Şifreli DNS</small></div><div class="hdpi-sw" id="hdpiSwDns"></div></div>'
       + '<div class="hdpi-grp">Sistem</div>'
       + '<div class="hdpi-row"><div class="t">Açılışta başlat<small>Windows ile</small></div><div class="hdpi-sw" id="hdpiSwAuto"></div></div>'
@@ -125,8 +131,12 @@
     const th = ov.querySelector("#hdpiTh");
     THEMES.forEach(([k, name, col]) => { const b = document.createElement("b"); b.style.background = col; b.textContent = name; b.dataset.k = k;
       b.addEventListener("click", () => nav(k)); th.appendChild(b); });
-    ov.querySelector("#hdpiMode").addEventListener("click", async () => { const s = await getState(); await T().set_mode(s.mode === "all" ? "selective" : "all"); syncPanel(); });
-    ov.querySelector("#hdpiDns").addEventListener("click", async () => { const s = await getState(); const i = DNS.findIndex(d => d[0] === s.dns); await T().set_dns(DNS[(i + 1) % DNS.length][0]); syncPanel(); });
+    const seg = (id, opts, set) => { const box = ov.querySelector(id);
+      opts.forEach(([k, name]) => { const b = document.createElement("button"); b.type = "button"; b.dataset.k = k; b.textContent = name;
+        b.addEventListener("click", async () => { box.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); await set(k); syncPanel(); });
+        box.appendChild(b); }); };
+    seg("#hdpiMode", MODES, (k) => T().set_mode(k));
+    seg("#hdpiDns", DNS, (k) => T().set_dns(k));
     ov.querySelector("#hdpiSwDns").addEventListener("click", async (e) => { e.currentTarget.classList.toggle("on"); await T().set_dns_enabled(e.currentTarget.classList.contains("on")); });
     ov.querySelector("#hdpiSwAuto").addEventListener("click", async (e) => { e.currentTarget.classList.toggle("on"); await T().set_autostart(e.currentTarget.classList.contains("on")); });
     ov.querySelector("#hdpiChk").addEventListener("click", (e) => runUpdateCheck(e.currentTarget, ov.querySelector("#hdpiUpdMsg")));
@@ -149,7 +159,7 @@
     msg.innerHTML = "Yeni sürüm <b>" + (r.version || "") + "</b> hazır.";
     if (r.can_apply === false) {                 // source/macOS: can't swap in place
       const open = document.createElement("button"); open.className = "hdpi-updbtn"; open.textContent = "Sürüm sayfasını aç";
-      open.addEventListener("click", () => { try { window.open(r.notes_url || "https://github.com/Henkerr/HenkerDPI/releases/latest", "_blank"); } catch (e) {} });
+      open.addEventListener("click", () => { if (T().open_update_page) { T().open_update_page(); return; } try { window.open(r.notes_url || "https://github.com/Henkerr/HenkerDPI/releases/latest", "_blank"); } catch (e) {} });
       msg.appendChild(document.createElement("br")); msg.appendChild(open); return;
     }
     const go = document.createElement("button"); go.className = "hdpi-updbtn"; go.textContent = "Güncelle";
@@ -159,14 +169,14 @@
   async function syncPanel() {
     if (!panel) return; const s = await getState();
     panel.querySelectorAll("#hdpiTh b").forEach(b => b.classList.toggle("on", b.dataset.k === s.theme));
-    panel.querySelector("#hdpiMode").textContent = s.mode === "all" ? "Tümü" : "Seçili";
-    panel.querySelector("#hdpiModeSub").textContent = s.mode === "all" ? "Tüm siteler" : "Seçili kategoriler";
-    panel.querySelector("#hdpiDns").textContent = s.dns_name || "Cloudflare";
+    panel.querySelectorAll("#hdpiMode button").forEach(b => b.classList.toggle("on", b.dataset.k === (s.mode === "all" ? "all" : "selective")));
+    panel.querySelector("#hdpiModeSub").textContent = s.mode === "all" ? "Tüm sitelerde açık" : "Yalnızca bilinen engelli sitelerde";
+    panel.querySelectorAll("#hdpiDns button").forEach(b => b.classList.toggle("on", b.dataset.k === (s.dns || "cloudflare")));
     panel.querySelector("#hdpiSwDns").classList.toggle("on", !!s.dns_enabled);
     panel.querySelector("#hdpiSwAuto").classList.toggle("on", !!s.autostart);
     // Lite: one page and no updater, so the theme and update sections go.
     const lite = s.edition === "lite";
-    ["#hdpiThGrp", "#hdpiTh", "#hdpiUpdGrp", "#hdpiUpdRow", "#hdpiUpdMsg"].forEach(q => {
+    ["#hdpiThGrp", "#hdpiTh"].forEach(q => {
       const el = panel.querySelector(q); if (el) el.style.display = lite ? "none" : ""; });
     const ver = panel.querySelector("#hdpiVer"); if (ver) ver.textContent = s.version || "—";
   }

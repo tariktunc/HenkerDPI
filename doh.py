@@ -192,11 +192,16 @@ Get-NetAdapter -Physical -ErrorAction SilentlyContinue |
     $ga6 = Get-NetIPAddress -InterfaceIndex $ad.ifIndex -AddressFamily IPv6 -ErrorAction SilentlyContinue |
       Where-Object { $_.IPAddress -notlike 'fe80*' -and $_.IPAddress -ne '::1' -and $_.PrefixOrigin -ne 'WellKnown' } |
       Select-Object -First 1
+    # IPv6 resolvers Windows is actually using on this adapter (RA/DHCPv6 too,
+    # which the registry NameServer does not hold). fec0:0:0:ffff::1-3 are the
+    # unreachable placeholders Windows lists when there is no IPv6 DNS at all.
+    $dns6 = @((Get-DnsClientServerAddress -InterfaceIndex $ad.ifIndex -AddressFamily IPv6 -ErrorAction SilentlyContinue).ServerAddresses |
+      Where-Object { $_ -and $_ -notlike 'fec0:0:0:ffff::*' })
     if ($gw) {
       $guid = $ad.InterfaceGuid
       $v4 = (Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\$guid" -Name NameServer -ErrorAction SilentlyContinue).NameServer
       $v6 = (Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters\Interfaces\$guid" -Name NameServer -ErrorAction SilentlyContinue).NameServer
-      $out += [PSCustomObject]@{ name = $ad.Name; guid = "$guid"; v4 = "$v4"; v6 = "$v6"; has6 = ([bool]$gw6 -or [bool]$ga6) }
+      $out += [PSCustomObject]@{ name = $ad.Name; guid = "$guid"; v4 = "$v4"; v6 = "$v6"; has6 = ([bool]$gw6 -or [bool]$ga6); dns6 = ($dns6.Count -gt 0) }
     }
   }
 ConvertTo-Json @($out) -Compress
@@ -218,7 +223,8 @@ ConvertTo-Json @($out) -Compress
                            "guid": (item.get("guid") or "").strip(),
                            "v4": _split_servers(item.get("v4")),
                            "v6": _split_servers(item.get("v6")),
-                           "has_v6": bool(item.get("has6"))})
+                           "has_v6": bool(item.get("has6")),
+                           "dns6": bool(item.get("dns6"))})
     return result
 
 
@@ -580,6 +586,16 @@ class DohManager:
             # IPv6 to the captured original (DHCP) so nothing is left pinned.
             if t.get("has_v6"):
                 _set_static(iface, "ipv6", list(prov["v6"]))
+            elif t.get("dns6"):
+                # IPv4-only line that still hands out an IPv6 resolver - a phone
+                # hotspot advertises itself (fe80::...) and relays to the carrier,
+                # which answers blocked names with its block page (Discord's
+                # gateway then hangs on 195.175.254.2). That resolver is link-local
+                # so it IS reachable, and Windows asks it alongside 1.1.1.1. Point
+                # IPv6 DNS at ::1 instead: nothing listens there, so lookups fail
+                # over to the pinned IPv4 resolver at once - no timeout, no poison.
+                if _set_static(iface, "ipv6", ["::1"]):
+                    self._log(f"[DNS] {iface}: carrier IPv6 DNS disabled")
             if ok:
                 self._log(f"[DNS] {iface} -> {prov['v4'][0]}")
                 success = True
