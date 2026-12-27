@@ -6,13 +6,14 @@ General-purpose DPI bypass. All sites or category-based filtering.
 import json
 import os
 import platform
+import re
 import sys
 import time
 
 # Single source of truth for the running build's version. Keep in sync with
 # version_info.txt (FileVersion) and setup.iss (AppVersion) when releasing —
 # updater.py compares this against the latest GitHub release tag.
-APP_VERSION = "3.0.5"
+APP_VERSION = "3.2.0"
 
 # Repository the updater queries. Both are validated at download time so a
 # tampered API response cannot point the downloader at an arbitrary host.
@@ -28,7 +29,7 @@ RELEASE_ASSET_NAME = ("HenkerDPI.exe" if os.name == "nt"
 
 # Edition. The Lite build (HenkerDPI-Lite.spec) bundles a "lite.edition" marker
 # next to the code; the full build does not. Lite is the DPI engine with one
-# plain window: no theme picker, no game, no update check - so it also never
+# plain window and no update check - so it also never
 # swaps itself for the full HenkerDPI.exe. HENKERDPI_EDITION=lite forces it for
 # a source run.
 _RES_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
@@ -391,6 +392,8 @@ def _default_settings():
         # the user never picks anything. Set "strategy_mode" to "manual" to force
         # the decoy_mode/split_mode below instead (support/debug only).
         "strategy_mode": "auto",
+        # The window's look: "dark", "light" or "system".
+        "look": "dark",
         # Used when strategy_mode == "manual", and as the fallback if a
         # measurement cannot run at all. This pair is the longest-standing
         # confirmed one: right sequence number so a reassembling DPI swallows the
@@ -487,6 +490,16 @@ def load_custom_domains() -> list[str]:
     except Exception:
         pass
     return []
+
+
+def site_names(text: str) -> list[str]:
+    """Site names out of whatever was typed or pasted: addresses, commas, new lines."""
+    out = []
+    for word in re.split(r"[\s,;]+", text.lower()):
+        name = re.split(r"[/?#:]", word.split("://")[-1])[0].removeprefix("www.").strip(".")
+        if "." in name and name not in out:
+            out.append(name)
+    return out
 
 
 def save_custom_domains(domains: list[str]):
