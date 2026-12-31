@@ -13,26 +13,15 @@
 [![Python](https://img.shields.io/badge/python-3.10%2B-yellow?logo=python)](https://python.org)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-### [⬇ Download HenkerDPI](https://github.com/tariktunc/HenkerDPI/releases/latest)
-
-<sub>One release carries Windows and macOS — pick your file from its assets.</sub>
-
-**Direct download (Windows, starts immediately):** [HenkerDPI.exe](https://github.com/tariktunc/HenkerDPI/releases/latest/download/HenkerDPI.exe) — full edition &nbsp;|&nbsp; [HenkerDPI-Lite.exe](https://github.com/tariktunc/HenkerDPI/releases/latest/download/HenkerDPI-Lite.exe) — Lite, DPI-only
-
-<sub>Or use the [download page](https://henkerr.github.io/HenkerDPI/), which leads with your own.</sub>
+**Ready-made builds are not published on GitHub.** Build from source: [Windows](#windows--from-source), [macOS](#macos--from-source), [Android](#android--from-source), [iOS](#ios--from-source).
 
 </div>
 
-| Platform | File on the release | Requirements |
+| Platform | Build output | Requirements |
 |---|---|---|
 | **Windows** | `HenkerDPI.exe` | Windows 10/11 64-bit, run as Administrator |
 | **Windows** (Lite) | `HenkerDPI-Lite.exe` | Windows 10/11 64-bit, run as Administrator |
-| **macOS** · Apple Silicon | `HenkerDPI-macOS-arm64.dmg` | macOS 11+ |
-| **macOS** · Intel | `HenkerDPI-macOS-x86_64.dmg` | macOS 11+ |
-| **macOS** (Lite) | `HenkerDPI-Lite-macOS-arm64.dmg` / `-x86_64.dmg` | macOS 11+ |
-
-Every release publishes the SHA-256 of its assets. Installation steps for both are under
-[Installation](#installation).
+| **macOS** | `HenkerDPI` app | macOS 11+, Apple Silicon or Intel |
 
 **On a phone:** Lite for Android and iPhone is built from source for now; see [Android and iOS](#android-and-ios).
 
@@ -106,14 +95,13 @@ By default HenkerDPI bypasses **IPv4 traffic only** — the proven, drop-free pa
 
 ### Windows
 
-Download **`HenkerDPI.exe`** from [Releases](../../releases) and run it **as Administrator** (right-click → *Run as administrator*). A single file, no installation; the WinDivert driver is bundled inside.
+Build **`HenkerDPI.exe`** ([from source](#windows--from-source)) and run it **as Administrator** (right-click → *Run as administrator*). A single file, no installation; the WinDivert driver is bundled inside.
 
-**Lite edition:** [`HenkerDPI-Lite.exe`](https://github.com/tariktunc/HenkerDPI/releases/latest/download/HenkerDPI-Lite.exe) is the same engine in a smaller, plainer window, without the self-updater: it tells you about a new release and opens its page. It is also a single portable file; run it as Administrator. Each release publishes its SHA-256 as `HenkerDPI-Lite.exe.sha256`.
+**Lite edition:** `HenkerDPI-Lite.exe` is the same engine in a smaller, plainer window, without the self-updater: it tells you about a new release and opens its page. It is also a single portable file; run it as Administrator.
 
 ### macOS
 
-Download the DMG for your Mac from [Releases](../../releases) — `arm64` for Apple Silicon,
-`x86_64` for Intel — and drag the app to Applications. The first launch is refused because the app is
+Build the app for your Mac ([from source](#macos--from-source)) and drag it to Applications. The first launch is refused because the app is
 not signed by Apple: open **System Settings → Privacy & Security**, scroll to the bottom and click
 **Open Anyway**. Then press the power button and approve the password prompt once.
 
@@ -126,7 +114,7 @@ because both manage the same system proxy setting.
 
 ### Windows installer
 
-**Not published for the current release — use the portable download above.**
+**Not published — use the portable build above.**
 
 An installer (`HenkerDPI_Setup.exe`, built from `setup.iss`) installs to Program Files, creates
 Start-menu and desktop shortcuts and launches the app, so there is no "run as administrator" step
@@ -288,8 +276,7 @@ never strands settings under `/var/root`.
 
 ## macOS
 
-Download the DMG for your Mac from [Releases](../../releases) — `arm64` for Apple
-Silicon, `x86_64` for Intel — and drag the app to Applications.
+Build the app for your Mac ([from source](#macos--from-source)) and drag it to Applications.
 
 The app is not signed by Apple, so the first launch is refused. Open **System
 Settings → Privacy & Security**, scroll to the bottom, and click **Open Anyway**
